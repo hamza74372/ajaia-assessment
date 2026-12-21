@@ -14,15 +14,31 @@ from sqlalchemy.orm import Session
 from . import models, schemas
 from .database import Base, SessionLocal, engine, get_db
 
-Base.metadata.create_all(bind=engine)
+_tables_ready = False
+
+
+def _ensure_tables(bind=None) -> None:
+    global _tables_ready
+    target = bind or engine
+    if bind is None and _tables_ready:
+        return
+    Base.metadata.create_all(bind=target)
+    if bind is None:
+        _tables_ready = True
+
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    db = SessionLocal()
     try:
-        seed_users(db)
-    finally:
-        db.close()
+        _ensure_tables()
+        db = SessionLocal()
+        try:
+            seed_users(db)
+        finally:
+            db.close()
+    except Exception:
+        # Defer DB initialization to the first DB-backed request so /health stays up.
+        pass
     yield
 
 
@@ -129,6 +145,8 @@ def sanitize_html(raw_html: str) -> str:
 
 
 def seed_users(db: Session) -> None:
+    if not _tables_ready:
+        _ensure_tables(db.get_bind())
     defaults = [
         ("Alice Demo", "alice@ajaia.dev"),
         ("Bob Demo", "bob@ajaia.dev"),
@@ -336,6 +354,16 @@ def _docx_to_html(raw: bytes) -> str:
             detail="Could not read .docx file. Please upload a valid Word document.",
         )
     return sanitize_html(result.value or "<p></p>")
+
+
+@app.get("/")
+def root():
+    return {
+        "service": "Ajaia Collaborative Docs API",
+        "status": "ok",
+        "health": "/health",
+        "docs": "/docs",
+    }
 
 
 @app.get("/health")
