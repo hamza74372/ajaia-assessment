@@ -7,8 +7,10 @@ from sqlalchemy.orm import declarative_base, sessionmaker
 def _normalize_database_url(raw_url: str) -> str:
     url = raw_url.strip().strip('"').strip("'")
     if url.startswith("postgres://"):
-        url = url.replace("postgres://", "postgresql://", 1)
-    if url.startswith("postgresql://"):
+        url = url.replace("postgres://", "postgresql+psycopg2://", 1)
+    elif url.startswith("postgresql://"):
+        url = url.replace("postgresql://", "postgresql+psycopg2://", 1)
+    if url.startswith("postgresql+psycopg2://"):
         parsed = urlparse(url)
         query_params = [
             (k, v)
