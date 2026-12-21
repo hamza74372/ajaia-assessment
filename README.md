@@ -98,22 +98,25 @@ Tests cover sharing access control (`403` for non-shared users and viewer edits/
 
 ---
 
-## Deployment Guide
+## Deployment Guide (Free: Vercel + Neon)
 
-### Backend (Render / Railway)
-A ready-to-use `render.yaml` is included at the repository root:
-- **Build command:** `pip install -r backend/requirements.txt`
-- **Start command:** `uvicorn backend.app.main:app --host 0.0.0.0 --port $PORT`
-- **Health check:** `/health`
-- Set `ALLOWED_ORIGINS` to your deployed frontend URL once live.
+### 1. Database (Neon Postgres)
+1. Create a free project on [neon.tech](https://neon.tech) and copy the connection string (`postgresql://...`).
 
-> **Note:** Render's free tier uses an ephemeral filesystem for SQLite; for durable cloud persistence across redeploys, point `DATABASE_URL` to a managed Postgres database (e.g., Render Postgres, Neon, or Supabase).
+### 2. Backend (Vercel)
+1. Import this repo on Vercel with **Root Directory** = `backend` (uses `backend/api/index.py`, `backend/vercel.json`, and `backend/requirements.txt`).
+2. Add Environment Variables:
+   - `DATABASE_URL` = your Neon Postgres connection string
+   - `ALLOWED_ORIGINS` = `*` (update to your frontend Vercel URL once deployed)
+3. Deploy and verify `https://<backend-url>/health` returns `{"status":"ok"}`.
 
-### Frontend (Vercel / Netlify)
-- **Root directory:** `frontend`
-- **Build command:** `npm run build`
-- **Output directory:** `dist`
-- **Environment variable:** `VITE_API_URL` = your deployed backend base URL (no trailing slash).
+### 3. Frontend (Vercel)
+1. Import the same repo as a second Vercel project with **Root Directory** = `frontend`.
+2. Framework Preset: **Vite** (`npm run build`, output `dist`).
+3. Add Environment Variable:
+   - `VITE_API_URL` = `https://<backend-url>` (no trailing slash).
+
+*(Alternative: `render.yaml` is also included at the repository root for Render deployments.)*
 
 ---
 

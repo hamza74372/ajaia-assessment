@@ -5,6 +5,7 @@ pydantic-settings
 python-dotenv
 python-multipart
 sqlalchemy
+psycopg2-binary
 mammoth
 httpx
 pytest
